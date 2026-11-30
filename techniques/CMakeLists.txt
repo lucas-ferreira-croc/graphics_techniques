@@ -64,6 +64,8 @@ set(TECHNIQUES
 	pipelines
 	descriptorsets
 	dynamicuniformbuffers
+	pushconstants
+	specializationconstants
 )
 
 buildTechniques()
