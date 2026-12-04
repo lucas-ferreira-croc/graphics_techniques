@@ -91,7 +91,7 @@ public:
 		}
 	}
 
-	void preparePipelines()
+	void preparePipeline()
 	{
 		VkPipelineLayoutCreateInfo pipelineLayoutCreateInfo = vkt::initializers::pipelineLayoutCreateInfo(&descriptorSetLayout, 1);
 		VK_CHECK_RESULT(vkCreatePipelineLayout(device, &pipelineLayoutCreateInfo, nullptr, &pipelineLayout));
@@ -220,7 +220,7 @@ public:
 		loadAssets();
 		prepareUniformBuffers();
 		setupDescriptors();
-		preparePipelines();
+		preparePipeline();
 		prepared = true;
 	}
 

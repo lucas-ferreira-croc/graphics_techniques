@@ -102,7 +102,7 @@ public:
 		}
 	}
 
-	void preparePipelines()
+	void preparePipeline()
 	{
 		VkPushConstantRange pushConstantsRange{};
 		pushConstantsRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
@@ -208,7 +208,7 @@ public:
 		setupSpheres();
 		prepareUniformBuffers();
 		setupDescriptors();
-		preparePipelines();
+		preparePipeline();
 		prepared = true;
 	}
 

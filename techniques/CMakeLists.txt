@@ -66,6 +66,7 @@ set(TECHNIQUES
 	dynamicuniformbuffers
 	pushconstants
 	specializationconstants
+	texture
 )
 
 buildTechniques()

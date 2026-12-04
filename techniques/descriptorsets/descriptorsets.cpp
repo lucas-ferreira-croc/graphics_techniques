@@ -154,7 +154,7 @@ public:
 		}
 	}
 
-	void preparePipelines()
+	void preparePipeline()
 	{
 		VkPipelineLayoutCreateInfo pipelineLayoutCreateInfo
 		{
@@ -281,7 +281,7 @@ public:
 		loadAssets();
 		createUniformBuffers();
 		setupDescriptors();
-		preparePipelines();
+		preparePipeline();
 		prepared = true;
 	}
 

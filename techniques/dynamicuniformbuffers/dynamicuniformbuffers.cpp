@@ -323,7 +323,7 @@ public:
 		vkFlushMappedMemoryRanges(device, 1, &memoryRange);
 	}
 
-	void preparePipelines()
+	void preparePipeline()
 	{
 		VkPipelineLayoutCreateInfo pipelineLayoutCreateInfo = vkt::initializers::pipelineLayoutCreateInfo(&descriptorSetLayout, 1);
 		VK_CHECK_RESULT(vkCreatePipelineLayout(device, &pipelineLayoutCreateInfo, nullptr, &pipelineLayout));
@@ -414,7 +414,7 @@ public:
 		generateCube();
 		createUniformBuffers();
 		createDescriptors();
-		preparePipelines();
+		preparePipeline();
 		prepared = true;
 	}
 
