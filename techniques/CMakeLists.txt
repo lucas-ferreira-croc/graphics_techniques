@@ -67,6 +67,7 @@ set(TECHNIQUES
 	pushconstants
 	specializationconstants
 	texture
+	texturearray
 )
 
 buildTechniques()
