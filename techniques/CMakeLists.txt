@@ -68,6 +68,7 @@ set(TECHNIQUES
 	specializationconstants
 	texture
 	texturearray
+	texturecubemap
 )
 
 buildTechniques()
