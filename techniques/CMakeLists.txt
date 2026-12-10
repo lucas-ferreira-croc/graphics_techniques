@@ -69,6 +69,7 @@ set(TECHNIQUES
 	texture
 	texturearray
 	texturecubemap
+	texture3d
 )
 
 buildTechniques()
