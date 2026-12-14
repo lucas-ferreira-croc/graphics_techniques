@@ -44,7 +44,7 @@ namespace vkt
 	namespace debugutils
 	{
 		void setup(VkInstance instance);
-		void cmdBeginLabel(VkCommandBuffer commandBuffer, std::string& caption, glm::vec4 color);
+		void cmdBeginLabel(VkCommandBuffer commandBuffer, std::string caption, glm::vec4 color);
 		void cmdEndLabel(VkCommandBuffer commandBuffer);
 	}
 }

@@ -134,7 +134,7 @@ namespace vkt
 			PFN_vkCmdEndDebugUtilsLabelEXT vkCmdEndDebugUtilsLabelEXT = reinterpret_cast<PFN_vkCmdEndDebugUtilsLabelEXT>(vkGetInstanceProcAddr(instance, "vkCmdEndDebugUtilsLabelEXT"));
 			PFN_vkCmdInsertDebugUtilsLabelEXT vkCmdInsertDebugUtilsLabelEXT = reinterpret_cast<PFN_vkCmdInsertDebugUtilsLabelEXT>(vkGetInstanceProcAddr(instance, "vkCmdInsertDebugUtilsLabelEXT"));
 		}
-		void cmdBeginLabel(VkCommandBuffer commandBuffer, std::string& caption, glm::vec4 color)
+		void cmdBeginLabel(VkCommandBuffer commandBuffer, std::string caption, glm::vec4 color)
 		{
 			if(!vkCmdBeginDebugUtilsLabelEXT)
 			{

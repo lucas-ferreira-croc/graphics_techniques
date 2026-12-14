@@ -11,9 +11,16 @@ public:
 		: VulkanExampleBase()
 	{
 		apiVersion = VK_API_VERSION_1_3;
+		
+		enabledDeviceExtensions.push_back(VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME);
+		
 		enabledVulkan13Features.dynamicRendering = VK_TRUE;
 		enabledVulkan13Features.synchronization2 = VK_TRUE;
-		deviceCreatepNextChain = &enabledVulkan13Features;
+
+		enabledDynamicRenderingLocalReadFeatures.dynamicRenderingLocalRead = VK_TRUE;
+		enabledDynamicRenderingLocalReadFeatures.pNext = &enabledVulkan13Features;
+
+		deviceCreatepNextChain = &enabledDynamicRenderingLocalReadFeatures;
 	}
 
 	virtual void getEnabledFeatures() override
@@ -201,6 +208,8 @@ public:
 	uint32_t currentFrame{ 0 };
 
 	VkPhysicalDeviceVulkan13Features enabledVulkan13Features{ .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES };
+	
+	VkPhysicalDeviceDynamicRenderingLocalReadFeaturesKHR enabledDynamicRenderingLocalReadFeatures { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_LOCAL_READ_FEATURES_KHR };
 };
 
 #endif

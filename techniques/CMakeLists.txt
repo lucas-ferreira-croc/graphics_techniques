@@ -70,6 +70,7 @@ set(TECHNIQUES
 	texturearray
 	texturecubemap
 	texture3d
+	inputattachments
 )
 
 buildTechniques()
