@@ -71,6 +71,7 @@ set(TECHNIQUES
 	texturecubemap
 	texture3d
 	inputattachments
+	subpasses
 )
 
 buildTechniques()
