@@ -276,7 +276,7 @@ public:
 	void prepare()
 	{
 		VulkanExampleBase::prepare();
-		createSynchronizationPrimitives();
+		createSyncronizationPrimitives();
 		createCommandBuffers();
 		loadAssets();
 		createUniformBuffers();

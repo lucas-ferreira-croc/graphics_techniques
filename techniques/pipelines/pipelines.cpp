@@ -314,7 +314,7 @@ public:
 	void prepare() override
 	{
 		VulkanExampleBase::prepare();
-		createSynchronizationPrimitives();
+		createSyncronizationPrimitives();
 		createCommandBuffers();
 		loadAssets();
 		createUniformBuffers();

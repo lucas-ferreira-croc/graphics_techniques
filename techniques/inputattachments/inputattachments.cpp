@@ -10,6 +10,7 @@ public:
 		VkDeviceMemory memory{ VK_NULL_HANDLE };
 		VkImageView view{ VK_NULL_HANDLE };
 		VkFormat format;
+		VkSampler sampler;
 	};
 
 public:
@@ -64,8 +65,6 @@ public:
 			for (uint32_t i = 0; i < MAX_CONCURRENT_FRAMES; i++)
 			{
 				vkDestroyFence(device, waitFences[i], nullptr);
-
-
 
 				vkDestroyBuffer(device, uniformBuffers[i].matrices.handle, nullptr);
 				vkDestroyBuffer(device, uniformBuffers[i].params.handle, nullptr);
@@ -127,6 +126,18 @@ public:
 		memoryAllocateInfo.memoryTypeIndex = getMemoryTypeIndex(memoryReqs.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 		VK_CHECK_RESULT(vkAllocateMemory(device, &memoryAllocateInfo, nullptr, &attachment->memory));
 		VK_CHECK_RESULT(vkBindImageMemory(device, attachment->image, attachment->memory, 0));
+
+		VkSamplerCreateInfo samplerCreateInfo = vkt::initializers::samplerCreateInfo();
+		samplerCreateInfo.magFilter = VK_FILTER_NEAREST;
+		samplerCreateInfo.minFilter = VK_FILTER_NEAREST;
+		samplerCreateInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
+		samplerCreateInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+		samplerCreateInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+		samplerCreateInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+		samplerCreateInfo.maxAnisotropy = 1.0f;
+		samplerCreateInfo.borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
+		VK_CHECK_RESULT(vkCreateSampler(device, &samplerCreateInfo, nullptr, &attachment->sampler));
+
 
 		VkImageViewCreateInfo imageViewCreateInfo = vkt::initializers::imageViewCreateInfo();
 		imageViewCreateInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
@@ -202,7 +213,7 @@ public:
 		// attachment writes
 		std::vector<VkDescriptorSetLayoutBinding> setLayoutBindings
 		{
-			vkt::initializers::vkDescriptorSetlayoutBinding(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT, 0)
+			vkt::initializers::descriptorSetlayoutBinding(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT, 0)
 		};
 		VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCreateInfo = vkt::initializers::descriptorSetLayoutCreateInfo(setLayoutBindings);
 		VK_CHECK_RESULT(vkCreateDescriptorSetLayout(device, &descriptorSetLayoutCreateInfo, nullptr, &descriptorSetLayouts.attachmentWrite));
@@ -211,11 +222,11 @@ public:
 		setLayoutBindings = 
 		{
 			// binding 0 = color input attachments
-			vkt::initializers::vkDescriptorSetlayoutBinding(VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT, VK_SHADER_STAGE_FRAGMENT_BIT, 0),
+			vkt::initializers::descriptorSetlayoutBinding(VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT, VK_SHADER_STAGE_FRAGMENT_BIT, 0),
 			// binding 1 = depth input attachment
-			vkt::initializers::vkDescriptorSetlayoutBinding(VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT, VK_SHADER_STAGE_FRAGMENT_BIT, 1),
+			vkt::initializers::descriptorSetlayoutBinding(VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT, VK_SHADER_STAGE_FRAGMENT_BIT, 1),
 			// binding 2 = display parameters uniform buffer
-			vkt::initializers::vkDescriptorSetlayoutBinding(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_FRAGMENT_BIT, 2),
+			vkt::initializers::descriptorSetlayoutBinding(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_FRAGMENT_BIT, 2),
 		};
 		descriptorSetLayoutCreateInfo = vkt::initializers::descriptorSetLayoutCreateInfo(setLayoutBindings);
 		VK_CHECK_RESULT(vkCreateDescriptorSetLayout(device, &descriptorSetLayoutCreateInfo, nullptr, &descriptorSetLayouts.attachmentRead));
@@ -282,7 +293,7 @@ public:
 		memcpy(uniformBuffers[currentFrame].matrices.mapped, &uboMatrices, sizeof(UBOMatrices));
 		memcpy(uniformBuffers[currentFrame].params.mapped, &uboParams, sizeof(UBOParams));
 	}
-
+	
 	void preparePipelines()
 	{
 		VkPipelineLayoutCreateInfo pipelineLayoutCreateInfo = vkt::initializers::pipelineLayoutCreateInfo(&descriptorSetLayouts.attachmentWrite, 1);
@@ -299,29 +310,30 @@ public:
 			vkt::initializers::pipelineColorBlendAttachmentState(0xf, VK_FALSE)
 		};
 
-		VkPipelineColorBlendStateCreateInfo colorBlendState = vkt::initializers::pipelineColorBlendStateCreateInfo(static_cast<uint32_t>(colorBlendAttachmentState.size()),
-			colorBlendAttachmentState.data());
+		VkPipelineColorBlendStateCreateInfo colorBlendState = vkt::initializers::pipelineColorBlendStateCreateInfo(
+			static_cast<uint32_t>(colorBlendAttachmentState.size()),
+			colorBlendAttachmentState.data()
+		);
 
 		VkPipelineDepthStencilStateCreateInfo depthStencilState = vkt::initializers::pipelineDepthStencilStateCreateInfo(VK_TRUE, VK_TRUE, VK_COMPARE_OP_LESS_OR_EQUAL);
 		VkPipelineViewportStateCreateInfo viewportState = vkt::initializers::pipelineViewportStateCreateInfo(1, 1, 0);
 		VkPipelineMultisampleStateCreateInfo multisampleState = vkt::initializers::pipelineMultisampleStateCreateInfo(VK_SAMPLE_COUNT_1_BIT, 0);
 		std::vector<VkDynamicState> dynamicStateEnables{ VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
 		VkPipelineDynamicStateCreateInfo dynamicState = vkt::initializers::pipelineDynamicStateCreateInfo(dynamicStateEnables);
-		
+
 		std::array<VkFormat, 2> colorAttachmentFormats
 		{
-			swapChain.colorFormat, // swap chain where pass 2 will render
-			colorFormat // attachments.color where pass 1 will write and pass 2 will read from
+			swapChain.colorFormat, // colorAttachments[0]: swap chain - pass 2 writes here
+			colorFormat            // colorAttachments[1]: attachments.color pass 1 writes here, pass 2 reads from here
 		};
-		
-		
+
 		VkPipelineRenderingCreateInfoKHR pipelineRenderingCreateInfo
 		{
 			.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
 			.colorAttachmentCount = static_cast<uint32_t>(colorAttachmentFormats.size()),
 			.pColorAttachmentFormats = colorAttachmentFormats.data(),
 			.depthAttachmentFormat = depthFormat,
-			.stencilAttachmentFormat = depthFormat
+			.stencilAttachmentFormat = (depthFormat >= VK_FORMAT_D16_UNORM_S8_UINT) ? depthFormat : VK_FORMAT_UNDEFINED
 		};
 
 		std::array<VkPipelineShaderStageCreateInfo, 2> shaderStages{};
@@ -334,7 +346,7 @@ public:
 			.pName = "main"
 		};
 		assert(shaderStages[0].module != VK_NULL_HANDLE);
-		
+
 		shaderStages[1] =
 		{
 			.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
@@ -343,6 +355,15 @@ public:
 			.pName = "main"
 		};
 		assert(shaderStages[1].module != VK_NULL_HANDLE);
+
+		std::array<uint32_t, 2> writeLocations{ VK_ATTACHMENT_UNUSED, 0 };
+		VkRenderingAttachmentLocationInfoKHR writeLocationsInfo
+		{
+			.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_LOCATION_INFO_KHR,
+			.colorAttachmentCount = static_cast<uint32_t>(writeLocations.size()),
+			.pColorAttachmentLocations = writeLocations.data()
+		};
+		pipelineRenderingCreateInfo.pNext = &writeLocationsInfo;
 
 		VkGraphicsPipelineCreateInfo graphicspipelineCreateInfo = vkt::initializers::pipelineCreateInfo();
 		graphicspipelineCreateInfo.pNext = &pipelineRenderingCreateInfo;
@@ -357,15 +378,6 @@ public:
 		graphicspipelineCreateInfo.pColorBlendState = &colorBlendState;
 		graphicspipelineCreateInfo.pDynamicState = &dynamicState;
 		graphicspipelineCreateInfo.layout = pipelineLayouts.attachmentWrite;
-
-		std::array<uint32_t, 2> writeLocations{ VK_ATTACHMENT_UNUSED, 0 };
-		VkRenderingAttachmentLocationInfoKHR writeLocationsInfo
-		{
-			.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_LOCATION_INFO_KHR,
-			.colorAttachmentCount = static_cast<uint32_t>(writeLocations.size()),
-			.pColorAttachmentLocations = writeLocations.data()
-		};
-		pipelineRenderingCreateInfo.pNext = &writeLocationsInfo;
 
 		VK_CHECK_RESULT(vkCreateGraphicsPipelines(device, pipelineCache, 1, &graphicspipelineCreateInfo, nullptr, &pipelines.attachmentWrite));
 
@@ -395,23 +407,31 @@ public:
 			.module = loadSPIRVShader(getShadersPath() + "inputattachments/attachmentread.frag.spv"),
 			.pName = "main"
 		};
+		assert(shaderStages[1].module != VK_NULL_HANDLE);
 
-		// colorAttachment[0] (swap chain) doesnt read (VK_ATTACHMENT_UNUSED)
-		// colorAttachment[1] (attachments.color) input_attachment_index = 0
-		std::array<uint32_t, 2 > colorAttachmentIndices{ VK_ATTACHMENT_UNUSED, 0 };
+		std::array<uint32_t, 2> readLocations{ 0, VK_ATTACHMENT_UNUSED };
+		VkRenderingAttachmentLocationInfoKHR readLocationInfo
+		{
+			.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_LOCATION_INFO_KHR,
+			.colorAttachmentCount = static_cast<uint32_t>(readLocations.size()),
+			.pColorAttachmentLocations = readLocations.data()
+		};
+
+		std::array<uint32_t, 2> colorAttachmentIndices{ VK_ATTACHMENT_UNUSED, 0 };
 		uint32_t depthInputAttachmentIndex = 1;
 		VkRenderingInputAttachmentIndexInfoKHR inputAttachmentIndexInfo
 		{
 			.sType = VK_STRUCTURE_TYPE_RENDERING_INPUT_ATTACHMENT_INDEX_INFO_KHR,
+			.pNext = &readLocationInfo,
 			.colorAttachmentCount = static_cast<uint32_t>(colorAttachmentIndices.size()),
 			.pColorAttachmentInputIndices = colorAttachmentIndices.data(),
 			.pDepthInputAttachmentIndex = &depthInputAttachmentIndex,
 			.pStencilInputAttachmentIndex = nullptr
 		};
+
 		pipelineRenderingCreateInfo.pNext = &inputAttachmentIndexInfo;
 		graphicspipelineCreateInfo.layout = pipelineLayouts.attachmentRead;
 
-		assert(shaderStages[1].module != VK_NULL_HANDLE);
 		VK_CHECK_RESULT(vkCreateGraphicsPipelines(device, pipelineCache, 1, &graphicspipelineCreateInfo, nullptr, &pipelines.attachmentRead));
 
 		vkDestroyShaderModule(device, shaderStages[0].module, nullptr);
@@ -432,7 +452,7 @@ public:
 		assert(vkCmdSetRenderingAttachmentLocationsKHR != nullptr);
 		assert(vkCmdSetRenderingInputAttachmentIndicesKHR != nullptr);
 
-		createSynchronizationPrimitives();
+		createSyncronizationPrimitives();
 		createCommandBuffers();
 		prepareUniformBuffers();
 		loadAssets();
@@ -444,12 +464,22 @@ public:
 
 	void windowResized() override
 	{
+		clearAttachments(&attachments.color);
+		clearAttachments(&attachments.depth);
+
+		createAttachment(colorFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, &attachments.color);
+		createAttachment(depthFormat, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, &attachments.depth);
+
+		for (uint32_t i = 0; i < MAX_CONCURRENT_FRAMES; i++)
+		{
+			updateAttachmentReadDescriptors(i);
+		}
 		preparePipelines();
 	}
 
 	virtual void render()
 	{
-		if(!prepared)
+		if (!prepared)
 		{
 			return;
 		}
@@ -457,7 +487,6 @@ public:
 		updateUniformBuffers();
 		{
 			vkWaitForFences(device, 1, &waitFences[currentFrame], VK_TRUE, UINT64_MAX);
-			VK_CHECK_RESULT(vkResetFences(device, 1, &waitFences[currentFrame]));
 
 			uint32_t imageIndex{ 0 };
 			VkResult result = vkAcquireNextImageKHR(device, swapChain.swapChain, UINT64_MAX, presentCompleteSemaphores[currentFrame], VK_NULL_HANDLE, &imageIndex);
@@ -471,6 +500,8 @@ public:
 				throw "could not acquire next swap chain image";
 			}
 
+			VK_CHECK_RESULT(vkResetFences(device, 1, &waitFences[currentFrame]));
+
 			vkResetCommandBuffer(commandBuffers[currentFrame], 0);
 			VkCommandBufferBeginInfo commandBufferBeginInfo = vkt::initializers::commandBufferBeginInfo();
 			const VkCommandBuffer commandBuffer = commandBuffers[currentFrame];
@@ -482,7 +513,7 @@ public:
 				0,
 				VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
 				VK_IMAGE_LAYOUT_UNDEFINED,
-				VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+				VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
 				VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
 				VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
 				VkImageSubresourceRange{ VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 }
@@ -511,18 +542,6 @@ public:
 				VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
 				VkImageSubresourceRange{ VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT, 0, 1, 0, 1 }
 			);
-
-		/*	vkt::tools::insertImageMemoryBarrier(
-				commandBuffer,
-				depthStencil.image,
-				VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-				VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-				VK_IMAGE_LAYOUT_UNDEFINED,
-				VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-				VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
-				VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
-				VkImageSubresourceRange{ VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT, 0, 1, 0, 1 }
-			);*/
 
 			std::array<VkRenderingAttachmentInfo, 2> colorAttachments{};
 
@@ -555,18 +574,6 @@ public:
 				.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
 				.clearValue = {.depthStencil = {1.0f, 0 } }
 			};
-			
-			/*
-				VkRenderingAttachmentInfo depthStencilAttachment
-				{
-					.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-					.imageView = depthStencil.view,
-					.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-					.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
-					.storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-					.clearValue = {.depthStencil = {1.0f, 0 } }
-				};
-			*/
 
 			VkRenderingInfo renderingInfo
 			{
@@ -576,7 +583,7 @@ public:
 				.colorAttachmentCount = static_cast<uint32_t>(colorAttachments.size()),
 				.pColorAttachments = colorAttachments.data(),
 				.pDepthAttachment = &depthStencilAttachment,
-				.pStencilAttachment = &depthStencilAttachment
+				.pStencilAttachment = (depthFormat >= VK_FORMAT_D16_UNORM_S8_UINT) ? &depthStencilAttachment : nullptr
 			};
 
 			vkCmdBeginRendering(commandBuffer, &renderingInfo);
@@ -587,14 +594,14 @@ public:
 			VkRect2D scissor = vkt::initializers::rect2D(width, height, 0, 0);
 			vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
 
-			// first subpass, fills attachments
+			// First subpass: writes scene to colorAttachments[1] and depth
 			{
 				vkt::debugutils::cmdBeginLabel(commandBuffer, "subpass 0: writing attachment", { 1.0f, 0.78f, 0.05f, 1.0f });
 
 				std::array<uint32_t, 2> writeLocations{ VK_ATTACHMENT_UNUSED, 0 };
 				VkRenderingAttachmentLocationInfoKHR writeLocationInfo
 				{
-					.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_LOCATION_INFO,
+					.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_LOCATION_INFO_KHR,
 					.colorAttachmentCount = static_cast<uint32_t>(writeLocations.size()),
 					.pColorAttachmentLocations = writeLocations.data()
 				};
@@ -609,11 +616,11 @@ public:
 
 			VkMemoryBarrier2 memoryBarrier
 			{
-					.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
-					.srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
-					.srcAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-					.dstStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
-					.dstAccessMask = VK_ACCESS_2_INPUT_ATTACHMENT_READ_BIT
+				.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
+				.srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+				.srcAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+				.dstStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+				.dstAccessMask = VK_ACCESS_2_INPUT_ATTACHMENT_READ_BIT
 			};
 
 			VkDependencyInfo dependencyInfo
@@ -626,14 +633,14 @@ public:
 
 			vkCmdPipelineBarrier2(commandBuffer, &dependencyInfo);
 
-			// second subpass, render a full screen quad, reading from the previously written attachments via input attachments
+			// Second subpass: reads from attachments via Local Read and writes to swapchain (colorAttachments[0])
 			{
 				vkt::debugutils::cmdBeginLabel(commandBuffer, "subpass 1: reading attachments", { 0.0f, 0.5f, 1.0f, 1.0f });
 
 				std::array<uint32_t, 2> readLocations{ 0, VK_ATTACHMENT_UNUSED };
 				VkRenderingAttachmentLocationInfoKHR readLocationInfo
 				{
-					.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_LOCATION_INFO,
+					.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_LOCATION_INFO_KHR,
 					.colorAttachmentCount = static_cast<uint32_t>(readLocations.size()),
 					.pColorAttachmentLocations = readLocations.data()
 				};
@@ -650,16 +657,36 @@ public:
 				};
 				vkCmdSetRenderingInputAttachmentIndicesKHR(commandBuffer, &inputAttachmentIndexInfo);
 
-
-
 				vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelines.attachmentRead);
 				vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayouts.attachmentRead, 0, 1, &uniformBuffers[currentFrame].attachmentReadDescriptorSet, 0, nullptr);
 				vkCmdDraw(commandBuffer, 3, 1, 0, 0);
+
 				vkt::debugutils::cmdEndLabel(commandBuffer);
 			}
 
-			drawUI(commandBuffer);
+			vkCmdEndRendering(commandBuffer);
+			
+			// ui dynamic rendering
+			VkRenderingAttachmentInfo uiColorAttachment
+			{
+				.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+				.imageView = swapChain.imageViews[imageIndex],
+				.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+				.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD,
+				.storeOp = VK_ATTACHMENT_STORE_OP_STORE
+			};
 
+			VkRenderingInfo uiRenderingInfo
+			{
+				.sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
+				.renderArea = { 0, 0, width, height },
+				.layerCount = 1,
+				.colorAttachmentCount = 1,
+				.pColorAttachments = &uiColorAttachment
+			};
+
+			vkCmdBeginRendering(commandBuffer, &uiRenderingInfo);
+			drawUI(commandBuffer);
 			vkCmdEndRendering(commandBuffer);
 
 			vkt::tools::insertImageMemoryBarrier(
@@ -667,13 +694,13 @@ public:
 				swapChain.images[imageIndex],
 				VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
 				0,
-				VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+				VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
 				VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
 				VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-				VK_PIPELINE_STAGE_2_NONE,
+				VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
 				VkImageSubresourceRange{ VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 }
 			);
-			
+
 			VK_CHECK_RESULT(vkEndCommandBuffer(commandBuffer));
 
 			VkPipelineStageFlags waitStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
@@ -701,11 +728,11 @@ public:
 				.pImageIndices = &imageIndex
 			};
 			result = vkQueuePresentKHR(queue, &presentInfo);
-			if((result == VK_ERROR_OUT_OF_DATE_KHR) || (result == VK_SUBOPTIMAL_KHR))
+			if ((result == VK_ERROR_OUT_OF_DATE_KHR) || (result == VK_SUBOPTIMAL_KHR))
 			{
 				windowResize();
 			}
-			else if(result != VK_SUCCESS)
+			else if (result != VK_SUCCESS)
 			{
 				throw "could not present the image to the swap chain";
 			}
@@ -713,6 +740,8 @@ public:
 			currentFrame = (currentFrame + 1) % MAX_CONCURRENT_FRAMES;
 		}
 	}
+
+
 
 	virtual void OnUpdateUIOverlay(vkt::UIOverlay* overlay)
 	{

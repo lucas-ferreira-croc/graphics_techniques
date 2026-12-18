@@ -78,7 +78,7 @@ public:
 
 		std::vector<VkDescriptorSetLayoutBinding> setLayoutBindings =
 		{
-			vkt::initializers::vkDescriptorSetlayoutBinding(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT, 0)
+			vkt::initializers::descriptorSetlayoutBinding(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT, 0)
 		};
 		VkDescriptorSetLayoutCreateInfo descriptorSetlayoutCreateInfo = vkt::initializers::descriptorSetLayoutCreateInfo(setLayoutBindings);
 		VK_CHECK_RESULT(vkCreateDescriptorSetLayout(device, &descriptorSetlayoutCreateInfo, nullptr, &descriptorSetLayout));
@@ -202,7 +202,7 @@ public:
 	void prepare()
 	{
 		VulkanExampleBase::prepare();
-		createSynchronizationPrimitives();
+		createSyncronizationPrimitives();
 		createCommandBuffers();
 		loadAssets();
 		setupSpheres();
