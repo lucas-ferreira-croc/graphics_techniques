@@ -242,7 +242,7 @@ namespace vkt
             return descriptorPoolSize;
         }
 
-        inline VkDescriptorSetLayoutBinding vkDescriptorSetlayoutBinding(
+        inline VkDescriptorSetLayoutBinding descriptorSetlayoutBinding(
             VkDescriptorType type,
             VkShaderStageFlags stageFlags,
             uint32_t binding,

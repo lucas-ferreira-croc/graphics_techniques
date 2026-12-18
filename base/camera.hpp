@@ -37,13 +37,15 @@ public:
 	{
 		bool left = false;
 		bool right = false;
+		bool front = false;
+		bool back = false;
 		bool up = false;
 		bool down = false;
 	} keys;
 
 	bool moving() const
 	{
-		return keys.left || keys.right || keys.up || keys.down;
+		return keys.left || keys.right || keys.front || keys.back || keys.up || keys.down;
 	}
 
 	float getNearClip() const
@@ -140,16 +142,29 @@ public:
 				cameraFront.y = sin(glm::radians(rotation.x));
 				cameraFront.z = cos(glm::radians(rotation.x)) * cos(glm::radians(rotation.y));
 
+				glm::vec3 cameraRight = glm::normalize(glm::cross(cameraFront, glm::vec3(0.0f, 1.0f, 0.0f)));
+				glm::vec3 cameraUp = glm::normalize(glm::cross(cameraRight, cameraFront));
+
 				float moveSpeed = deltaTime * movementSpeed;
 
-				if(keys.up)
+				if(keys.front)
 				{
 					position += cameraFront * moveSpeed;
 				}
-				if (keys.up)
+				if (keys.back)
 				{
 					position -= cameraFront * moveSpeed;
 				}
+
+				if (keys.up)
+				{
+					position += cameraUp * moveSpeed;
+				}
+				if (keys.down)
+				{
+					position -= cameraUp * moveSpeed;
+				}
+
 				if(keys.left)
 				{
 					position -= glm::normalize(glm::cross(cameraFront, glm::vec3(0.0f, 1.0f, 0.0f))) * moveSpeed;

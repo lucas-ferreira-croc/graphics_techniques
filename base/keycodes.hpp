@@ -29,6 +29,9 @@
 #define KEY_N 0x4E
 #define KEY_O 0x4F
 #define KEY_T 0x54
+#define KEY_Q 0x51
+#define KEY_E 0x45
+
 
 #elif defined(VK_USE_PLATFORM_ANDROID_KHR) || defined(VK_USE_PLATFORM_OHOS)
 #define GAMEPAD_BUTTON_A 0x1000

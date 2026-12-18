@@ -497,6 +497,11 @@ void VulkanExampleBase::createSyncronizationPrimitives()
         VkSemaphoreCreateInfo semaphoreCreateInfo{ .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
         VK_CHECK_RESULT(vkCreateSemaphore(device, &semaphoreCreateInfo, nullptr, &semaphore));
     }
+
+    for (auto& fence : waitFences)
+    {
+        VK_CHECK_RESULT(vkCreateFence(device, &fenceCreateInfo, nullptr, &fence));
+    }
 }
 
 void VulkanExampleBase::createSurface()
@@ -580,6 +585,11 @@ VkPipelineShaderStageCreateInfo VulkanExampleBase::loadShader(std::string filena
 void VulkanExampleBase::windowResize()
 {
     if(!prepared)
+    {
+        return;
+    }
+
+    if((destWidth == 0) || (destHeight == 0))
     {
         return;
     }
@@ -1229,16 +1239,22 @@ void VulkanExampleBase::handleMessages(HWND hWnd, UINT uMsg, WPARAM wParam, LPAR
             switch (wParam)
             {
             case KEY_W:
-                camera.keys.up = true;
+                camera.keys.front = true;
                 break;
             case KEY_S:
-                camera.keys.down = true;
+                camera.keys.back = true;
                 break;
             case KEY_A:
                 camera.keys.left = true;
                 break;
             case KEY_D:
                 camera.keys.right = true;
+                break;
+            case KEY_Q:
+                camera.keys.up = true;
+                break;
+            case KEY_E:
+                camera.keys.down = true;
                 break;
             }
         }
@@ -1251,16 +1267,22 @@ void VulkanExampleBase::handleMessages(HWND hWnd, UINT uMsg, WPARAM wParam, LPAR
             switch (wParam)
             {
             case KEY_W:
-                camera.keys.up = false;
+                camera.keys.front = false;
                 break;
             case KEY_S:
-                camera.keys.down = false;
+                camera.keys.back = false;
                 break;
             case KEY_A:
                 camera.keys.left = false;
                 break;
             case KEY_D:
                 camera.keys.right = false;
+                break;
+            case KEY_Q:
+                camera.keys.up = false;
+                break;
+            case KEY_E:
+                camera.keys.down = false;
                 break;
             }
         }

@@ -47,7 +47,7 @@ public:
 		throw "could not find a suitable memory type";
 	}
 
-	void createSynchronizationPrimitives()
+	void createSyncronizationPrimitives()
 	{
 		for (uint32_t i = 0; i < MAX_CONCURRENT_FRAMES; i++)
 		{

@@ -99,8 +99,8 @@ public:
 public:
 	bool prepared = false;
 	bool resized = false;
-	uint32_t width = 1440;
-	uint32_t height = 1080;
+	uint32_t width = 1440 * 1.5f;
+	uint32_t height = 1080 * 1.5f;
 
 	vkt::UIOverlay ui;
 	CommandLineParser commandLineParser;
